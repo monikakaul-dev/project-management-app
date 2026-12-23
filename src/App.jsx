@@ -1,15 +1,33 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import NewProject from "./components/NewProject";
 import NoProjectSelected from "./components/NoProjectSelected";
 import ProjectSidebar from "./components/ProjectSidebar";
 import SelectedProject from "./components/SelectedProject";
 
 function App() {
-  const [projectState, setProjectState] = useState({
-    selectedProjectId: undefined,
-    projects: [],
-    tasks: [],
+  const [projectState, setProjectState] = useState(() => {
+    const savedState = localStorage.getItem("project-management-data");
+
+    if (savedState) {
+      return JSON.parse(savedState);
+    }
+
+    return {
+      selectedProjectId: undefined,
+      projects: [],
+      tasks: [],
+    };
   });
+
+  useEffect(() => {
+    localStorage.setItem(
+      "project-management-data",
+      JSON.stringify({
+        projects: projectState.projects,
+        tasks: projectState.tasks,
+      }),
+    );
+  }, [projectState.projects, projectState.tasks]);
 
   function handleAddTask(text) {
     setProjectState((prevState) => {
@@ -26,14 +44,14 @@ function App() {
     });
   }
 
- function handleDeleteTask(taskId) {
-    setProjectState(prevState => {
-        return {
-            ...prevState,
-            tasks: prevState.tasks.filter(task => task.id !== taskId)
-        };
+  function handleDeleteTask(taskId) {
+    setProjectState((prevState) => {
+      return {
+        ...prevState,
+        tasks: prevState.tasks.filter((task) => task.id !== taskId),
+      };
     });
-}
+  }
 
   function handleSelectProject(id) {
     setProjectState((prevState) => {
@@ -82,8 +100,13 @@ function App() {
       return {
         ...prevState,
         selectedProjectId: undefined,
+
         projects: prevState.projects.filter(
           (project) => project.id !== prevState.selectedProjectId,
+        ),
+
+        tasks: prevState.tasks.filter(
+          (task) => task.projectId !== prevState.selectedProjectId,
         ),
       };
     });
